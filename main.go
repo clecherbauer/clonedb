@@ -6,6 +6,10 @@ import (
 	"strings"
 )
 
+var sshBinary = "ssh"
+var mysqlBinary = "mysql"
+var mysqlDumpBinary = "mysqldump"
+
 func main() {
 
 	if len(os.Args) < 3 {
@@ -16,6 +20,7 @@ func main() {
 		fmt.Println("Available Options:")
 		fmt.Println(" --verbose					display verbose messages")
 		fmt.Println(" --post-sql=post.sql				path to sql which should be executed after cloning")
+		fmt.Println(" --checksum-tables				check table consistency (experimental)")
 		fmt.Println("")
 		fmt.Println("Supported Connection Formats:")
 		fmt.Println(" - direct database access			<host-name>:<db-user>:<db-password>:<database>")
@@ -28,18 +33,25 @@ func main() {
 
 		os.Exit(1)
 	}
-	sourceRemoteVariables := remoteVariableParser(1)
-	targetRemoteVariables := remoteVariableParser(2)
-	createDatabaseIfNotExists(targetRemoteVariables)
+	sourceRemoteVariables := remoteVariableParser(os.Args[1])
+	targetRemoteVariables := remoteVariableParser(os.Args[2])
 
-	executePipedCommands(
-		buildCommandByRemoteVariables(sourceRemoteVariables, false),
-		buildCommandByRemoteVariables(targetRemoteVariables, true))
+	sourceCommand := buildCommandByRemoteVariables(sourceRemoteVariables, false)
+	targetCommand := buildCommandByRemoteVariables(targetRemoteVariables, true)
+
+	fmt.Println("Cloning Database ...")
+
+	createDatabaseIfNotExists(targetRemoteVariables)
+	executePipedCommands(sourceCommand, targetCommand)
 
 	fmt.Println("Success: " + countTablesInDatabase(targetRemoteVariables) + " of " + countTablesInDatabase(sourceRemoteVariables) + " tables cloned")
 
-	if shouldExecutePostSQL() {
+	if isChecksumEnabled() {
+		checksumTables(targetRemoteVariables, sourceRemoteVariables)
+	}
 
+	if shouldExecutePostSQL() {
+		pipeSQLFileToRemote(targetRemoteVariables, getPostSQLFilePath())
 	}
 
 }
@@ -67,8 +79,19 @@ func shouldExecutePostSQL() bool {
 func getPostSQLFilePath() string {
 	for _, arg := range os.Args {
 		if strings.Contains(arg, "--post-sql=") {
-			return strings.Split(arg, "=")[1]
+			file := strings.Split(arg, "=")[1]
+			return strings.Replace(file, "\"", "", -1)
 		}
 	}
 	return ""
+}
+
+func isChecksumEnabled() bool {
+	for _, arg := range os.Args {
+		if arg == "--checksum" {
+			return true
+		}
+	}
+
+	return false
 }

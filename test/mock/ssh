@@ -1,0 +1,27 @@
+#!/bin/bash
+
+INPUT="$@"
+if [ "$INPUT" == "-o StrictHostKeyChecking=no user@remote docker ps --format {{.Names}}" ]; then
+    echo "ft-xyz-project-stack-database-1234"
+fi
+
+if [ "$INPUT" == "-o StrictHostKeyChecking=no user@remote docker inspect ft-xyz-project-stack-database-1234 | grep .env" ]; then
+    echo '               "/var/comsolit/project/branch/.env:/var/www/html/.env:rw",'
+    echo '               "Source": "/var/comsolit/project/branch/.env",'
+    echo '               "Destination": "/var/www/html/.env",'
+    echo '               "MYSQL_ENV_DOTENV=/var/.env",'
+    echo '               "/var/www/html/.env": {}'
+fi
+
+if [ "$INPUT" == "-o StrictHostKeyChecking=no user@remote docker inspect ft-xyz-project-stack-database-1234 | grep ip" ]; then
+    echo '                "io.rancher.cni.network": "ipsec",'
+    echo '                "io.rancher.container.ip": "10.42.157.107/16",'  
+fi
+
+if [ "$INPUT" == "-o StrictHostKeyChecking=no user@remote cat /var/comsolit/project/branch/.env" ]; then
+    echo 'MYSQL_DATABASE=TEST'
+    echo 'MYSQL_PASSWORD=TEST1234'
+    echo 'MYSQL_USER=User'
+fi
+
+

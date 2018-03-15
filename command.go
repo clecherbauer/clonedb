@@ -13,9 +13,9 @@ import (
 func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool) *exec.Cmd {
 
 	if remoteVariables.mode == 1 {
-		command := "mysqldump"
+		command := mysqlDumpBinary
 		if target == true {
-			command = "mysql"
+			command = mysqlBinary
 		}
 		arguments := []string{}
 		arguments = append(arguments, buildDatabaseCommandArgumentsWithDatabase(remoteVariables.database)...)
@@ -26,11 +26,11 @@ func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool)
 		return exec.Command(command, arguments...)
 	}
 
-	command := "ssh"
+	command := sshBinary
 	arguments := getDefaultArguments()
 	arguments = append(arguments, remoteVariables.user+"@"+remoteVariables.host)
 
-	subCommand := []string{"mysql"}
+	subCommand := []string{mysqlBinary}
 	if !target {
 		subCommand[0] = subCommand[0] + "dump"
 	}
@@ -45,14 +45,14 @@ func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool)
 func createDatabaseIfNotExists(remoteVariables remoteVariables) {
 
 	createDbString := "CREATE DATABASE IF NOT EXISTS " + remoteVariables.database.name + ";"
-	executeSQLOnRemote(remoteVariables, createDbString)
+	executeSQLCommandOnRemote(remoteVariables, createDbString, false)
 
 }
 
 func countTablesInDatabase(remoteVariables remoteVariables) string {
 
 	countQuery := "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" + remoteVariables.database.name + "';"
-	result := executeSQLOnRemote(remoteVariables, countQuery)
+	result := executeSQLCommandOnRemote(remoteVariables, countQuery, false)
 	var re = regexp.MustCompile(`(\d.)`)
 	for _, match := range re.FindAllString(result, -1) {
 		return match
@@ -61,22 +61,25 @@ func countTablesInDatabase(remoteVariables remoteVariables) string {
 	return "0"
 }
 
-func executeSQLOnRemote(remoteVariables remoteVariables, sql string) string {
+func executeSQLCommandOnRemote(remoteVariables remoteVariables, sql string, silent bool) string {
 	if remoteVariables.mode == 1 {
 		sql = "--execute=" + sql
 		arguments := buildDatabaseCommandArguments(remoteVariables.database)
 		arguments = append(arguments, sql)
-
-		if isVerboseEnabled() {
-			fmt.Println("Executing: mysql " + strings.Join(arguments, " "))
+		if silent {
+			arguments = append(arguments, "-sN")
 		}
 
-		cmd := exec.Command("mysql", arguments...)
+		if isVerboseEnabled() {
+			fmt.Println("Executing: " + mysqlBinary + " " + strings.Join(arguments, " "))
+		}
+
+		cmd := exec.Command(mysqlBinary, arguments...)
 		cmdOutput := &bytes.Buffer{}
 		cmd.Stdout = cmdOutput
 		cmd.Stderr = os.Stderr
 		if cmd.Run() != nil {
-			fmt.Println("ERROR: could not execute mysql " + strings.Join(arguments, " "))
+			fmt.Println("ERROR: could not execute " + mysqlBinary + " " + strings.Join(arguments, " "))
 			os.Exit(1)
 		}
 		defer cmd.Wait()
@@ -85,11 +88,44 @@ func executeSQLOnRemote(remoteVariables remoteVariables, sql string) string {
 	}
 
 	sql = "--execute=" + "\"" + sql + "\""
-	arguments := []string{"mysql"}
+	arguments := []string{mysqlBinary}
 	arguments = append(arguments, buildDatabaseCommandArguments(remoteVariables.database)...)
 	arguments = append(arguments, sql)
 
 	return executeSSH(remoteVariables, arguments)
+}
+
+func pipeSQLFileToRemote(remoteVariables remoteVariables, sqlFile string) {
+	executePipedCommands(exec.Command("cat", sqlFile), buildCommandByRemoteVariables(remoteVariables, true))
+}
+
+func checksumTables(sourceRemoteVariables remoteVariables, targetRemoteVariables remoteVariables) {
+	query := "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" + sourceRemoteVariables.database.name + "';"
+	tables := strings.Split(executeSQLCommandOnRemote(sourceRemoteVariables, query, true), "\n")
+	for _, table := range tables {
+		if table != "" {
+			sourceSum := getTableChecksum(sourceRemoteVariables, table)
+			targetSum := getTableChecksum(targetRemoteVariables, table)
+			if sourceSum != targetSum {
+				fmt.Print("FAIL	")
+			} else {
+				fmt.Print("OK	")
+			}
+			fmt.Println(sourceSum + " | " + targetSum + " " + table)
+		}
+	}
+}
+
+func getTableChecksum(remoteVariables remoteVariables, tableName string) string {
+	query := "CHECKSUM TABLE " + remoteVariables.database.name + "." + tableName + ";"
+
+	result := executeSQLCommandOnRemote(remoteVariables, query, true)
+	var re = regexp.MustCompile(`(\d+)`)
+	for _, match := range re.FindAllString(result, -1) {
+		return match
+	}
+
+	return "0"
 }
 
 func buildDatabaseCommandArguments(database DbConnectionData) []string {
@@ -113,6 +149,7 @@ func executePipedCommands(sourceCommand *exec.Cmd, targetCommand *exec.Cmd) {
 	reader, writer := io.Pipe()
 	sourceCommand.Stdout = writer
 	targetCommand.Stdin = reader
+	targetCommand.Stderr = os.Stderr
 	sourceCommand.Start()
 	targetCommand.Start()
 	sourceCommand.Wait()

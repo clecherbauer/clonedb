@@ -24,12 +24,12 @@ type remoteVariables struct {
 	dotenv        string
 }
 
-func remoteVariableParser(argumentNumber int) remoteVariables {
+func remoteVariableParser(argument string) remoteVariables {
 	remoteVariables := remoteVariables{}
-	parts := strings.Split(os.Args[argumentNumber], ":")
+	parts := strings.Split(argument, ":")
 
 	if len(parts) == 4 {
-		if !strings.Contains(os.Args[argumentNumber], "@") {
+		if !strings.Contains(argument, "@") {
 			remoteVariables.mode = 1
 			remoteVariables.database.host = parts[0]
 		} else {

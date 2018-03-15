@@ -14,15 +14,15 @@ func executeSSH(remoteVariables remoteVariables, command []string) string {
 	commandArguments = append(commandArguments, command...)
 
 	if isVerboseEnabled() {
-		fmt.Println("Executing: ssh " + strings.Join(commandArguments, " "))
+		fmt.Println("Executing: " + sshBinary + " " + strings.Join(commandArguments, " "))
 	}
 
-	cmd := exec.Command("ssh", commandArguments...)
+	cmd := exec.Command(sshBinary, commandArguments...)
 	cmdOutput := &bytes.Buffer{}
 	cmd.Stdout = cmdOutput
 
 	if cmd.Run() != nil {
-		fmt.Println("ERROR: could not execute ssh " + strings.Join(commandArguments, " "))
+		fmt.Println("ERROR: could not execute " + sshBinary + " " + strings.Join(commandArguments, " "))
 		os.Exit(1)
 	}
 	defer cmd.Wait()
