@@ -37,17 +37,26 @@ func remoteVariableParser(argument string) remoteVariables {
 			parseAndAppendUserAndHost(parts[0], &remoteVariables)
 			remoteVariables.database.host = "localhost"
 		}
+
 		remoteVariables.database.user = parts[1]
 		remoteVariables.database.password = parts[2]
 		remoteVariables.database.name = parts[3]
 	}
 
 	if len(parts) == 2 {
-		remoteVariables.mode = 3
-		parseAndAppendUserAndHost(parts[0], &remoteVariables)
-		remoteVariables.containerName = parts[1]
-		remoteVariables = findAndAppendContainerInformationFromRemote(remoteVariables)
-		remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
+		if !strings.Contains(argument, ".env") {
+			remoteVariables.mode = 3
+			parseAndAppendUserAndHost(parts[0], &remoteVariables)
+			remoteVariables.containerName = parts[1]
+			remoteVariables = findAndAppendContainerInformationFromRemote(remoteVariables)
+			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
+		} else {
+			remoteVariables.mode = 4
+			parseAndAppendUserAndHost(parts[0], &remoteVariables)
+			remoteVariables.database.host = "localhost"
+			remoteVariables.dotenv = parts[1]
+			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
+		}
 	}
 
 	return remoteVariables

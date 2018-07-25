@@ -25,6 +25,7 @@ func main() {
 		fmt.Println("Supported Connection Formats:")
 		fmt.Println(" - direct database access			<host-name>:<db-user>:<db-password>:<database>")
 		fmt.Println(" - database at remote via ssh			<user>@<host-name>:<db-user>:<db-password>:<database>")
+		fmt.Println(" - database at remote via ssh and dotenv	<user>@<host-name>:<dotenv-path>")
 		fmt.Println(" - database at container on remote via ssh	<user>@<host-name>:<container-name>")
 		fmt.Println("")
 		fmt.Println("Supported Container Name Format:		<project>-<branch>-database")
@@ -95,3 +96,42 @@ func isChecksumEnabled() bool {
 
 	return false
 }
+
+/*
+func hasCredentialsDotEnvPath(bool target) bool {
+	targetString := ""
+
+	if target {
+		targetString = "target"
+	} else {
+		targetString = "source"
+	}
+
+	for _, arg := range os.Args {
+		if strings.Contains(arg, "--"+targetString+"-credentials-dotenv=") {
+			return true
+		}
+	}
+
+	return false
+}
+
+func getCredentialsDotEnvPath(bool target) bool {
+	targetString := ""
+
+	if target {
+		targetString = "target"
+	} else {
+		targetString = "source"
+	}
+
+	for _, arg := range os.Args {
+		if strings.Contains(arg, "--"+targetString+"-credentials-dotenv=") {
+			file := strings.Split(arg, "=")[1]
+			return strings.Replace(file, "\"", "", -1)
+		}
+	}
+
+	return ""
+}
+*/
