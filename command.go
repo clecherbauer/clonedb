@@ -12,6 +12,14 @@ import (
 
 func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool) *exec.Cmd {
 
+	if target && !isForceEnabled() && strings.Contains(strings.ToLower(remoteVariables.database.name), "master") {
+		fmt.Println("\033[31m" + "WARNING: Detected \"master\" in targets database name - " + remoteVariables.database.name + "!" + "\033[39m")
+		if !askForConfirmation("This could cause data loss!") {
+			fmt.Print(" Abort.")
+			os.Exit(0)
+		}
+	}
+
 	if remoteVariables.mode == 1 {
 		command := mysqlDumpBinary
 		if target == true {

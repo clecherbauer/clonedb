@@ -19,6 +19,7 @@ func main() {
 		fmt.Println("")
 		fmt.Println("Available Options:")
 		fmt.Println(" --verbose					display verbose messages")
+		fmt.Println(" --force					dont ask questions")
 		fmt.Println(" --post-sql=post.sql				path to sql which should be executed after cloning")
 		fmt.Println(" --checksum-tables				check table consistency (experimental)")
 		fmt.Println("")
@@ -95,4 +96,26 @@ func isChecksumEnabled() bool {
 	}
 
 	return false
+}
+
+func isForceEnabled() bool {
+	for _, arg := range os.Args {
+		if arg == "--force" {
+			return true
+		}
+	}
+
+	return false
+}
+
+func readInputFromStdin(fieldlabel string) string {
+	var value string
+	fmt.Printf("%s: ", fieldlabel)
+	fmt.Scanln(&value)
+	return value
+}
+
+func askForConfirmation(message string) bool {
+	userConfirmation := readInputFromStdin(message + " Do you want to continue [Y/n]?")
+	return strings.ToUpper(userConfirmation) == "Y"
 }

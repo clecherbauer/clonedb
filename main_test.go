@@ -46,3 +46,12 @@ func TestIsChecksumEnabled(t *testing.T) {
 		t.Error("Checksum was incorrect")
 	}
 }
+
+func TestIsForceEnabled(t *testing.T) {
+	os.Args = []string{"na", "bla", "--force"}
+	actually := isForceEnabled()
+
+	if actually != true {
+		t.Error("Force was incorrect")
+	}
+}
