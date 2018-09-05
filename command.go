@@ -50,6 +50,13 @@ func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool)
 	return exec.Command(command, append(arguments, strings.Join(subCommand, " "))...)
 }
 
+func dropDatabaseIfExists(remoteVariables remoteVariables) {
+
+	dropDbString := "DROP DATABASE IF EXISTS " + remoteVariables.database.name + ";"
+	executeSQLCommandOnRemote(remoteVariables, dropDbString, false)
+
+}
+
 func createDatabaseIfNotExists(remoteVariables remoteVariables) {
 
 	createDbString := "CREATE DATABASE IF NOT EXISTS " + remoteVariables.database.name + ";"

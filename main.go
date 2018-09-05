@@ -43,6 +43,7 @@ func main() {
 
 	fmt.Println("Cloning Database ...")
 
+	dropDatabaseIfExists(targetRemoteVariables)
 	createDatabaseIfNotExists(targetRemoteVariables)
 	executePipedCommands(sourceCommand, targetCommand)
 
