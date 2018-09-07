@@ -24,6 +24,7 @@ func main() {
 		fmt.Println(" --checksum-tables				check table consistency (experimental)")
 		fmt.Println("")
 		fmt.Println("Supported Connection Formats:")
+		fmt.Println(" - file			<path-to-file>")
 		fmt.Println(" - direct database access			<host-name>:<db-user>:<db-password>:<database>")
 		fmt.Println(" - database at remote via ssh			<user>@<host-name>:<db-user>:<db-password>:<database>")
 		fmt.Println(" - database at remote via ssh and dotenv	<user>@<host-name>:<dotenv-path>")
@@ -43,6 +44,10 @@ func main() {
 
 	fmt.Println("Cloning Database ...")
 
+	if targetRemoteVariables.mode == 5 {
+		executeCommandAndPipeOutputToFile(sourceCommand, targetRemoteVariables)
+		os.Exit(0)
+	}
 	dropDatabaseIfExists(targetRemoteVariables)
 	createDatabaseIfNotExists(targetRemoteVariables)
 	executePipedCommands(sourceCommand, targetCommand)

@@ -77,6 +77,21 @@ func TestRemoteVariableParserCanParseModeFour(t *testing.T) {
 	actually := remoteVariableParser(input)
 
 	if !reflect.DeepEqual(expected, actually) {
-		t.Error("TestRemoteVariableParserCanParseModeThree was incorrect")
+		t.Error("TestRemoteVariableParserCanParseModeFour was incorrect")
+	}
+}
+
+/**
+ * For Fixtures take a look at tests/mock/ssh
+ */
+func TestRemoteVariableParserCanParseModeFive(t *testing.T) {
+	input := "test.sql"
+	expected := remoteVariables{}
+	expected.mode = 5
+	expected.filename = "test.sql"
+	actually := remoteVariableParser(input)
+
+	if !reflect.DeepEqual(expected, actually) {
+		t.Error("TestRemoteVariableParserCanParseModeFive was incorrect")
 	}
 }

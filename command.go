@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
 	"io"
@@ -18,6 +19,10 @@ func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool)
 			fmt.Print(" Abort.")
 			os.Exit(0)
 		}
+	}
+
+	if remoteVariables.mode == 5 && target == true {
+		return buildLocalFileCatCommand(remoteVariables.filename)
 	}
 
 	if remoteVariables.mode == 1 {
@@ -110,8 +115,12 @@ func executeSQLCommandOnRemote(remoteVariables remoteVariables, sql string, sile
 	return executeSSH(remoteVariables, arguments)
 }
 
+func buildLocalFileCatCommand(sqlFile string) *exec.Cmd {
+	return exec.Command("cat", sqlFile)
+}
+
 func pipeSQLFileToRemote(remoteVariables remoteVariables, sqlFile string) {
-	executePipedCommands(exec.Command("cat", sqlFile), buildCommandByRemoteVariables(remoteVariables, true))
+	executePipedCommands(buildLocalFileCatCommand(sqlFile), buildCommandByRemoteVariables(remoteVariables, true))
 }
 
 func checksumTables(sourceRemoteVariables remoteVariables, targetRemoteVariables remoteVariables) {
@@ -171,4 +180,23 @@ func executePipedCommands(sourceCommand *exec.Cmd, targetCommand *exec.Cmd) {
 	writer.Close()
 	targetCommand.Wait()
 	reader.Close()
+}
+
+func executeCommandAndPipeOutputToFile(sourceCommand *exec.Cmd, targetRemoteVariables remoteVariables) {
+	outfile, err := os.Create(targetRemoteVariables.filename)
+
+	if err != nil {
+		panic(err)
+	}
+	defer outfile.Close()
+	stdoutPipe, err := sourceCommand.StdoutPipe()
+	writer := bufio.NewWriter(outfile)
+	defer writer.Flush()
+
+	err = sourceCommand.Start()
+	if err != nil {
+		panic(err)
+	}
+	go io.Copy(writer, stdoutPipe)
+	sourceCommand.Wait()
 }

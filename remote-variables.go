@@ -22,6 +22,7 @@ type remoteVariables struct {
 	database      DbConnectionData
 	containerName string
 	dotenv        string
+	filename      string
 }
 
 func remoteVariableParser(argument string) remoteVariables {
@@ -57,6 +58,11 @@ func remoteVariableParser(argument string) remoteVariables {
 			remoteVariables.dotenv = parts[1]
 			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
 		}
+	}
+
+	if len(parts) == 1 {
+		remoteVariables.mode = 5
+		remoteVariables.filename = parts[0]
 	}
 
 	return remoteVariables
