@@ -6,6 +6,9 @@ import (
 	"strings"
 )
 
+// version of this tool
+const version = "1.0.0"
+
 var sshBinary = "ssh"
 var mysqlBinary = "mysql"
 var mysqlDumpBinary = "mysqldump"
@@ -32,6 +35,8 @@ func main() {
 		fmt.Println("")
 		fmt.Println("Supported Container Name Format:		<project>-<branch>-database")
 		fmt.Println("")
+		fmt.Println("Version: " + version)
+		fmt.Println("")
 		fmt.Println("Clone database from Source to Target")
 
 		os.Exit(1)
@@ -44,7 +49,7 @@ func main() {
 
 	fmt.Println("Cloning Database ...")
 
-	if targetRemoteVariables.mode == 5 {
+	if targetRemoteVariables.mode == MODE_FILE {
 		executeCommandAndPipeOutputToFile(sourceCommand, targetRemoteVariables)
 		os.Exit(0)
 	}
@@ -52,16 +57,16 @@ func main() {
 	createDatabaseIfNotExists(targetRemoteVariables)
 	executePipedCommands(sourceCommand, targetCommand)
 
-	fmt.Println("Success: " + countTablesInDatabase(targetRemoteVariables) + " of " + countTablesInDatabase(sourceRemoteVariables) + " tables cloned")
-
-	if isChecksumEnabled() {
-		checksumTables(targetRemoteVariables, sourceRemoteVariables)
+	if sourceRemoteVariables.mode != MODE_FILE {
+		fmt.Println("Result: " + countTablesInDatabase(targetRemoteVariables) + " of " + countTablesInDatabase(sourceRemoteVariables) + " tables cloned")
+		if isChecksumEnabled() {
+			checksumTables(targetRemoteVariables, sourceRemoteVariables)
+		}
 	}
 
 	if shouldExecutePostSQL() {
 		pipeSQLFileToRemote(targetRemoteVariables, getPostSQLFilePath())
 	}
-
 }
 
 func isVerboseEnabled() bool {

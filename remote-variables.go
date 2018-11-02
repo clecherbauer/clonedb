@@ -25,16 +25,22 @@ type remoteVariables struct {
 	filename      string
 }
 
+const MODE_DATABASE int = 1
+const MODE_DATABASE_SSH int = 2
+const MODE_DATABASE_SSH_DOTENV int = 3
+const MODE_DATABASE_SSH_CONTAINER int = 4
+const MODE_FILE int = 5
+
 func remoteVariableParser(argument string) remoteVariables {
 	remoteVariables := remoteVariables{}
 	parts := strings.Split(argument, ":")
 
 	if len(parts) == 4 {
 		if !strings.Contains(argument, "@") {
-			remoteVariables.mode = 1
+			remoteVariables.mode = MODE_DATABASE
 			remoteVariables.database.host = parts[0]
 		} else {
-			remoteVariables.mode = 2
+			remoteVariables.mode = MODE_DATABASE_SSH
 			parseAndAppendUserAndHost(parts[0], &remoteVariables)
 			remoteVariables.database.host = "localhost"
 		}
@@ -46,13 +52,13 @@ func remoteVariableParser(argument string) remoteVariables {
 
 	if len(parts) == 2 {
 		if !strings.Contains(argument, ".env") {
-			remoteVariables.mode = 3
+			remoteVariables.mode = MODE_DATABASE_SSH_DOTENV
 			parseAndAppendUserAndHost(parts[0], &remoteVariables)
 			remoteVariables.containerName = parts[1]
 			remoteVariables = findAndAppendContainerInformationFromRemote(remoteVariables)
 			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
 		} else {
-			remoteVariables.mode = 4
+			remoteVariables.mode = MODE_DATABASE_SSH_CONTAINER
 			parseAndAppendUserAndHost(parts[0], &remoteVariables)
 			remoteVariables.database.host = "localhost"
 			remoteVariables.dotenv = parts[1]
@@ -61,7 +67,7 @@ func remoteVariableParser(argument string) remoteVariables {
 	}
 
 	if len(parts) == 1 {
-		remoteVariables.mode = 5
+		remoteVariables.mode = MODE_FILE
 		remoteVariables.filename = parts[0]
 	}
 

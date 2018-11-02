@@ -21,11 +21,11 @@ func buildCommandByRemoteVariables(remoteVariables remoteVariables, target bool)
 		}
 	}
 
-	if remoteVariables.mode == 5 && target == true {
+	if remoteVariables.mode == MODE_FILE && target == true {
 		return buildLocalFileCatCommand(remoteVariables.filename)
 	}
 
-	if remoteVariables.mode == 1 {
+	if remoteVariables.mode == MODE_DATABASE {
 		command := mysqlDumpBinary
 		if target == true {
 			command = mysqlBinary
@@ -82,7 +82,7 @@ func countTablesInDatabase(remoteVariables remoteVariables) string {
 }
 
 func executeSQLCommandOnRemote(remoteVariables remoteVariables, sql string, silent bool) string {
-	if remoteVariables.mode == 1 {
+	if remoteVariables.mode == MODE_DATABASE {
 		sql = "--execute=" + sql
 		arguments := buildDatabaseCommandArguments(remoteVariables.database)
 		arguments = append(arguments, sql)
