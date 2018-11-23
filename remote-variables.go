@@ -22,14 +22,15 @@ type remoteVariables struct {
 	database      DbConnectionData
 	containerName string
 	dotenv        string
-	filename      string
+	filepath      string
 }
 
 const MODE_DATABASE int = 1
 const MODE_DATABASE_SSH int = 2
 const MODE_DATABASE_SSH_DOTENV int = 3
 const MODE_DATABASE_SSH_CONTAINER int = 4
-const MODE_FILE int = 5
+const MODE_SQL_FILE int = 5
+const MODE_SQL_FILE_ON_REMOTE int = 6
 
 func remoteVariableParser(argument string) remoteVariables {
 	remoteVariables := remoteVariables{}
@@ -51,24 +52,28 @@ func remoteVariableParser(argument string) remoteVariables {
 	}
 
 	if len(parts) == 2 {
-		if !strings.Contains(argument, ".env") {
-			remoteVariables.mode = MODE_DATABASE_SSH_DOTENV
-			parseAndAppendUserAndHost(parts[0], &remoteVariables)
-			remoteVariables.containerName = parts[1]
-			remoteVariables = findAndAppendContainerInformationFromRemote(remoteVariables)
-			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
-		} else {
+		if strings.Contains(argument, ".env") {
 			remoteVariables.mode = MODE_DATABASE_SSH_CONTAINER
 			parseAndAppendUserAndHost(parts[0], &remoteVariables)
 			remoteVariables.database.host = "localhost"
 			remoteVariables.dotenv = parts[1]
 			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
+		} else if strings.Contains(argument, ".sql") {
+			remoteVariables.mode = MODE_SQL_FILE_ON_REMOTE
+			remoteVariables.filepath = parts[1]
+			parseAndAppendUserAndHost(parts[0], &remoteVariables)
+		} else {
+			remoteVariables.mode = MODE_DATABASE_SSH_DOTENV
+			parseAndAppendUserAndHost(parts[0], &remoteVariables)
+			remoteVariables.containerName = parts[1]
+			remoteVariables = findAndAppendContainerInformationFromRemote(remoteVariables)
+			remoteVariables = parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables)
 		}
 	}
 
 	if len(parts) == 1 {
-		remoteVariables.mode = MODE_FILE
-		remoteVariables.filename = parts[0]
+		remoteVariables.mode = MODE_SQL_FILE
+		remoteVariables.filepath = parts[0]
 	}
 
 	return remoteVariables
@@ -83,7 +88,7 @@ func parseAndAppendUserAndHost(userHost string, remoteVariables *remoteVariables
 func findAndAppendContainerInformationFromRemote(remoteVariables remoteVariables) remoteVariables {
 	searchedName := remoteVariables.containerName + "-database"
 	containterName := ""
-	lines := strings.Split(executeSSH(remoteVariables, []string{"docker ps --format {{.Names}}"}), "\n")
+	lines := strings.Split(buildAndExecuteSSHCommand(remoteVariables, []string{"docker ps --format {{.Names}}"}), "\n")
 	for _, line := range lines {
 		if strings.Contains(line, strings.ToLower(searchedName)) {
 			containterName = strings.Replace(line, " ", "", -1)
@@ -93,7 +98,7 @@ func findAndAppendContainerInformationFromRemote(remoteVariables remoteVariables
 	if containterName != "" {
 		ipRegexp := regexp.MustCompile(`(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}`)
 		lines = []string{}
-		lines = strings.Split(executeSSH(remoteVariables, []string{"docker inspect " + containterName + " | grep ip"}), "\n")
+		lines = strings.Split(buildAndExecuteSSHCommand(remoteVariables, []string{"docker inspect " + containterName + " | grep ip"}), "\n")
 		for _, line := range lines {
 
 			matches := ipRegexp.FindAllString(line, -1)
@@ -105,7 +110,7 @@ func findAndAppendContainerInformationFromRemote(remoteVariables remoteVariables
 
 		dotenvRegexp := regexp.MustCompile(`"Source": "(.*\.env)`)
 		lines = []string{}
-		lines = strings.Split(executeSSH(remoteVariables, []string{"docker inspect " + containterName + " | grep .env"}), "\n")
+		lines = strings.Split(buildAndExecuteSSHCommand(remoteVariables, []string{"docker inspect " + containterName + " | grep .env"}), "\n")
 		for _, line := range lines {
 			matches := dotenvRegexp.FindAllStringSubmatch(line, -1)
 			if len(matches) > 0 {
@@ -134,7 +139,7 @@ func findAndAppendContainerInformationFromRemote(remoteVariables remoteVariables
 func parseAndAppendDbConnectionDataFromRemoteEnvFile(remoteVariables remoteVariables) remoteVariables {
 
 	re := regexp.MustCompile(`^([\w]+)=([\S]+)`)
-	lines := strings.Split(executeSSH(remoteVariables, []string{"cat " + remoteVariables.dotenv}), "\n")
+	lines := strings.Split(buildAndExecuteSSHCommand(remoteVariables, []string{"cat " + remoteVariables.dotenv}), "\n")
 	for _, line := range lines {
 		matches := re.FindAllStringSubmatch(line, -1)
 		for _, submatches := range matches {

@@ -88,7 +88,7 @@ func TestRemoteVariableParserCanParseModeFive(t *testing.T) {
 	input := "test.sql"
 	expected := remoteVariables{}
 	expected.mode = 5
-	expected.filename = "test.sql"
+	expected.filepath = "test.sql"
 	actually := remoteVariableParser(input)
 
 	if !reflect.DeepEqual(expected, actually) {
