@@ -7,9 +7,8 @@ import (
 )
 
 // version of this tool
-const version = "1.1.0"
+const version = "2.0.0"
 
-// depends on ssh scp mysql mysqldump cat rm mv
 var sshBinary = "ssh"
 var mysqlBinary = "mysql"
 var mysqlDumpBinary = "mysqldump"
@@ -46,9 +45,6 @@ func main() {
 
 	if sourceRemoteVariables.mode != MODE_SQL_FILE && sourceRemoteVariables.mode != MODE_SQL_FILE_ON_REMOTE {
 		fmt.Println("Result: " + countTablesInDatabase(targetRemoteVariables) + " of " + countTablesInDatabase(sourceRemoteVariables) + " tables cloned")
-		if isChecksumEnabled() {
-			checksumTables(targetRemoteVariables, sourceRemoteVariables)
-		}
 	}
 
 	if shouldExecutePostSQL() {
@@ -78,10 +74,6 @@ func getPostSQLFilePath() string {
 
 func isVerboseEnabled() bool {
 	return checkIfArgumentExists("--verbose")
-}
-
-func isChecksumEnabled() bool {
-	return checkIfArgumentExists("--checksum")
 }
 
 func isForceEnabled() bool {
@@ -119,17 +111,15 @@ func printUsage() {
 	fmt.Println(" --verbose					display verbose messages")
 	fmt.Println(" --force					dont ask questions")
 	fmt.Println(" --post-sql=post.sql				path to sql which should be executed after cloning")
-	fmt.Println(" --checksum-tables				check table consistency (experimental)")
 	fmt.Println("")
 	fmt.Println("Supported Connection Formats:")
-	fmt.Println(" - sql-file			<path-to-sql-file>")
-	fmt.Println(" - sql-file on remote			<user>@<host-name>:<path-to-sql-file>")
+	fmt.Println(" - sql-file						<path-to-sql-file>")
+	fmt.Println(" - sql-file on remote				<user>@<host-name>:<path-to-sql-file>")
 	fmt.Println(" - direct database access			<host-name>:<db-user>:<db-password>:<database>")
 	fmt.Println(" - database at remote via ssh			<user>@<host-name>:<db-user>:<db-password>:<database>")
 	fmt.Println(" - database at remote via ssh and dotenv	<user>@<host-name>:<dotenv-path>")
-	fmt.Println(" - database at container on remote via ssh	<user>@<host-name>:<container-name>")
 	fmt.Println("")
-	fmt.Println("Supported Container Name Format:		<project>-<branch>-database")
+	fmt.Println("This tool depends on: ssh, scp, mysql, mysqldump, cat, rm, mv")
 	fmt.Println("")
 	fmt.Println("Version: " + version)
 	fmt.Println("")

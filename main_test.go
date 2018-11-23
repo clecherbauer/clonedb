@@ -38,15 +38,6 @@ func TestGetPostSQLFilePath(t *testing.T) {
 	}
 }
 
-func TestIsChecksumEnabled(t *testing.T) {
-	os.Args = []string{"na", "bla", "--checksum"}
-	actually := isChecksumEnabled()
-
-	if actually != true {
-		t.Error("Checksum was incorrect")
-	}
-}
-
 func TestIsForceEnabled(t *testing.T) {
 	os.Args = []string{"na", "bla", "--force"}
 	actually := isForceEnabled()

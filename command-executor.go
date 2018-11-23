@@ -75,35 +75,6 @@ func countTablesInDatabase(remoteVariables remoteVariables) string {
 	return "0"
 }
 
-func checksumTables(sourceRemoteVariables remoteVariables, targetRemoteVariables remoteVariables) {
-	query := "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" + sourceRemoteVariables.database.name + "';"
-	tables := strings.Split(executeSQLCommandOnRemote(sourceRemoteVariables, query, true), "\n")
-	for _, table := range tables {
-		if table != "" {
-			sourceSum := getTableChecksum(sourceRemoteVariables, table)
-			targetSum := getTableChecksum(targetRemoteVariables, table)
-			if sourceSum != targetSum {
-				fmt.Print("FAIL	")
-			} else {
-				fmt.Print("OK	")
-			}
-			fmt.Println(sourceSum + " | " + targetSum + " " + table)
-		}
-	}
-}
-
-func getTableChecksum(remoteVariables remoteVariables, tableName string) string {
-	query := "CHECKSUM TABLE " + remoteVariables.database.name + "." + tableName + ";"
-
-	result := executeSQLCommandOnRemote(remoteVariables, query, true)
-	var re = regexp.MustCompile(`(\d+)`)
-	for _, match := range re.FindAllString(result, -1) {
-		return match
-	}
-
-	return "0"
-}
-
 func executeSQLCommandOnRemote(remoteVariables remoteVariables, sql string, silent bool) string {
 	if remoteVariables.mode == MODE_DATABASE {
 		sql = "--execute=" + sql
