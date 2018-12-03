@@ -67,7 +67,8 @@ func countTablesInDatabase(remoteVariables remoteVariables) string {
 
 	countQuery := "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '" + remoteVariables.database.name + "';"
 	result := executeSQLCommandOnRemote(remoteVariables, countQuery, false)
-	var re = regexp.MustCompile(`(\d.)`)
+
+	var re = regexp.MustCompile(`(\d+)`)
 	for _, match := range re.FindAllString(result, -1) {
 		return match
 	}

@@ -1,1 +1,12 @@
 #!/bin/bash
+
+INPUT="$@"
+if [ "$INPUT" == "--default-character-set=utf8 -hdbhost -uroot -proot --execute=SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'database';" ]; then
+    echo '+----------+'
+    echo '| COUNT(*) |'
+    echo '+----------+'
+    echo '|      300 |'
+    echo '+----------+'
+fi
+
+echo $INPUT

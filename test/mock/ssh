@@ -24,4 +24,12 @@ if [ "$INPUT" == "-o StrictHostKeyChecking=no user@remote cat /var/comsolit/proj
     echo 'MYSQL_USER=User'
 fi
 
+if [ "$INPUT" == "-o StrictHostKeyChecking=no @ test/mock/mysql --default-character-set=utf8 -hdbhost -uroot -proot --execute=\"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'database';\"" ]; then
+    echo '+----------+'
+    echo '| COUNT(*) |'
+    echo '+----------+'
+    echo '|      200 |'
+    echo '+----------+'
+fi
+
 
