@@ -29,6 +29,7 @@ func buildCommand(remoteVariables remoteVariables, target bool) *exec.Cmd {
 	subCommand := []string{mysqlBinary}
 	if !target {
 		subCommand[0] = subCommand[0] + "dump"
+		subCommand = append(subCommand, "--single-transaction=TRUE")
 	}
 	subCommand = append(subCommand, buildDatabaseCommandArgumentsWithDatabase(remoteVariables.database)...)
 	arguments = append(arguments, strings.Join(subCommand, " "))
