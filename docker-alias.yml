@@ -1,0 +1,10 @@
+containers:
+  go:
+    image: golang:1.9
+    volumes:
+      - $YAML_LOCATION_DIR:$DEFAULT_WORKING_DIR
+    commands:
+      - go
+    inject_user_switcher: true
+    environment:
+      - HOME=$HOME

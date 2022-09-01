@@ -53,13 +53,13 @@ func executePipedCommands(sourceCommand *exec.Cmd, targetCommand *exec.Cmd) {
 
 func dropDatabaseIfExists(remoteVariables remoteVariables) {
 
-	dropDbString := "DROP DATABASE IF EXISTS " + remoteVariables.database.name + ";"
+	dropDbString := "DROP DATABASE IF EXISTS `" + remoteVariables.database.name + "`;"
 	executeSQLCommandOnRemote(remoteVariables, dropDbString, false)
 }
 
 func createDatabaseIfNotExists(remoteVariables remoteVariables) {
 
-	createDbString := "CREATE DATABASE IF NOT EXISTS " + remoteVariables.database.name + ";"
+	createDbString := "CREATE DATABASE IF NOT EXISTS `" + remoteVariables.database.name + "`;"
 	executeSQLCommandOnRemote(remoteVariables, createDbString, false)
 }
 
